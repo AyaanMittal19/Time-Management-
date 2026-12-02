@@ -51,8 +51,8 @@ function loadData() {
         ...block,
         id: typeof block.id === "string" ? block.id : crypto.randomUUID(),
         title: typeof block.title === "string" ? block.title : "",
-        time: typeof block.time === "string" && /^\d{2}:\d{2}$/.test(block.time) ? block.time : "09:00",
-        duration: Number.isInteger(block.duration) && block.duration > 0 ? block.duration : 60
+        time: isValidClockTime(block.time) ? block.time : "09:00",
+        duration: Number.isInteger(block.duration) && block.duration > 0 && block.duration <= 1440 ? block.duration : 60
       }));
     const settings = { ...defaultData.settings };
     for (const [key, maximum] of Object.entries(settingRanges)) {
@@ -133,6 +133,22 @@ function formatClock(time) {
   const [hours, minutes] = time.split(":").map(Number);
   const date = new Date();
   date.setHours(hours, minutes, 0, 0);
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function isValidClockTime(time) {
+  return typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
+}
+
+function minutesFromClock(time) {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function clockAfter(time, duration) {
+  const [hours, minutes] = time.split(":").map(Number);
+  const date = new Date();
+  date.setHours(hours, minutes + duration, 0, 0);
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
@@ -353,15 +369,43 @@ function renderMethodPage(method) {
       </div>`;
   } else if (method === "blocks") {
     const blocks = [...data.methodPlans.blocks.blocks].sort((a, b) => a.time.localeCompare(b.time));
+    let previousEnd = null;
+    const timeline = blocks.map(block => {
+      const start = minutesFromClock(block.time);
+      const duration = Number(block.duration);
+      const overlap = previousEnd !== null && start < previousEnd;
+      const gap = previousEnd === null ? 0 : start - previousEnd;
+      previousEnd = Math.max(previousEnd ?? start, start + duration);
+      const originalIndex = data.methodPlans.blocks.blocks.findIndex(item => item.id === block.id);
+      const durationScale = duration <= 30 ? "short" : duration <= 60 ? "medium" : "long";
+      return { block, duration, durationScale, gap, overlap, originalIndex };
+    });
+    const plannedMinutes = blocks.reduce((total, block) => total + Number(block.duration), 0);
+    const overlapCount = timeline.filter(item => item.overlap).length;
     $("#method-page-content").innerHTML = `
       <div class="method-planner blocks-planner">
-        <section class="method-panel"><h2>Design a block</h2><p class="method-panel-copy">Protect time, but leave breathing room.</p>
-          <form class="planner-form" id="method-block-form"><label>Activity<input name="title" type="text" maxlength="120" required></label><label>Start time<input name="time" type="time" required></label><label>Duration<select name="duration"><option value="25">25 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1.5 hours</option></select></label><button class="button button-dark" type="submit">Place block</button></form>
+        <section class="method-panel block-editor">
+          <div class="block-editor-heading"><div><p class="eyebrow">DESIGN YOUR DAY</p><h2>Add a time block</h2><p class="method-panel-copy">Give each priority a start time, a realistic duration, and space between commitments.</p></div></div>
+          <form class="planner-form compact-form block-editor-form" id="method-block-form">
+            <label>Activity<input name="title" type="text" maxlength="120" placeholder="e.g. Draft project outline" required></label>
+            <label>Start time<input name="time" type="time" required></label>
+            <label>Duration<select name="duration"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></label>
+            <button class="button button-dark" type="submit"><span aria-hidden="true">＋</span> Place block</button>
+          </form>
         </section>
-        <section class="method-panel block-timeline"><h2>Your shaped day</h2><div class="day-timeline">${blocks.length ? blocks.map(block => {
-          const originalIndex = data.methodPlans.blocks.blocks.findIndex(item => item.id === block.id);
-          return `<div class="timeline-block"><time>${formatClock(block.time)}</time><span class="timeline-line"></span><div class="timeline-block-card"><strong>${escapeHTML(block.title)}</strong><span>${block.duration} minutes</span></div><button class="planner-delete" type="button" data-delete-method-item="blocks" data-index="${originalIndex}" aria-label="Delete block">×</button></div>`;
-        }).join("") : '<p class="empty-state">No protected time blocks yet.</p>'}</div></section>
+        <section class="method-panel block-agenda">
+          <div class="block-agenda-heading"><div><p class="eyebrow">YOUR DAY, AT A GLANCE</p><h2>Time-block timeline</h2></div>
+            <div class="block-summary"><span><strong>${blocks.length}</strong> block${blocks.length === 1 ? "" : "s"}</span><span><strong>${plannedMinutes}</strong> min planned</span>${overlapCount ? `<span class="block-conflict"><strong>${overlapCount}</strong> overlap${overlapCount === 1 ? "" : "s"}</span>` : '<span class="block-clear">No overlaps</span>'}</div>
+          </div>
+          <div class="day-timeline">${timeline.length ? timeline.map(({ block, duration, durationScale, gap, overlap, originalIndex }) => `
+            ${gap > 0 ? `<div class="day-gap ${gap < 15 ? "day-gap-short" : ""}"><span class="day-gap-stem" aria-hidden="true"></span><p>${gap} min ${gap < 15 ? "between blocks" : "open between blocks"}</p></div>` : ""}
+            <div class="timeline-block${overlap ? " timeline-block-overlap" : ""}">
+              <div class="timeline-time"><time>${formatClock(block.time)}</time><span>to ${clockAfter(block.time, duration)}</span></div>
+              <span class="timeline-line ${durationScale}" aria-hidden="true"></span>
+              <div class="timeline-block-card"><div class="timeline-card-heading"><strong>${escapeHTML(block.title)}</strong><span>${duration} min</span></div>${overlap ? '<p class="timeline-warning">Overlaps an earlier block; consider adjusting the start time.</p>' : ""}</div>
+              <button class="planner-delete" type="button" data-delete-method-item="blocks" data-index="${originalIndex}" aria-label="Delete ${escapeHTML(block.title)}">×</button>
+            </div>`).join("") : '<div class="block-empty"><span class="block-empty-mark" aria-hidden="true">▦</span><p>Your day is still open.</p><span>Add your first block above to give a priority a place in your schedule.</span></div>'}</div>
+        </section>
       </div>`;
   } else if (method === "kanban") {
     const tasks = data.methodPlans.kanban.tasks;
@@ -376,11 +420,26 @@ function renderMethodPage(method) {
       </div>`;
   } else if (method === "gtd") {
     const plan = data.methodPlans.gtd;
+    const organizedBuckets = [["next", "Next actions"], ["waiting", "Waiting for"], ["someday", "Someday / maybe"]];
     $("#method-page-content").innerHTML = `
-      <div class="method-planner gtd-planner">
-        <section class="method-panel gtd-capture"><h2>Capture an open loop</h2><form class="planner-form compact-form" id="gtd-plan-form"><label>Task or idea<input name="task" type="text" maxlength="120" required></label><label>Clarify as<select name="bucket"><option value="inbox">Inbox</option><option value="next">Next action</option><option value="waiting">Waiting for</option><option value="someday">Someday / maybe</option></select></label><button class="button button-dark" type="submit">Capture</button></form></section>
-        <section class="method-panel gtd-workflow"><h2>Clarify and organize</h2><div class="gtd-columns">${[["inbox","Inbox"],["next","Next actions"],["waiting","Waiting for"],["someday","Someday / maybe"]].map(([bucket, label]) => `<div class="gtd-bucket"><h3>${label} <span>${plan[bucket].length}</span></h3>${plan[bucket].map((task, index) => `
-          <div class="gtd-item"><div class="planner-item-title">${escapeHTML(task)}</div><div class="gtd-card-actions"><select data-gtd-status="${bucket}" data-index="${index}" aria-label="Move task"><option value="inbox" ${bucket === "inbox" ? "selected" : ""}>Inbox</option><option value="next" ${bucket === "next" ? "selected" : ""}>Next action</option><option value="waiting" ${bucket === "waiting" ? "selected" : ""}>Waiting for</option><option value="someday" ${bucket === "someday" ? "selected" : ""}>Someday / maybe</option></select><button class="planner-delete" type="button" data-delete-gtd="${bucket}" data-index="${index}" aria-label="Delete task">×</button></div></div>`).join("") || '<p class="empty-state">Clear</p>'}</div>`).join("")}</div></section>
+      <div class="gtd-workflow">
+        <ol class="gtd-steps" aria-label="Getting Things Done workflow">
+          <li class="gtd-step-current"><span>1</span> Capture</li><li><span>2</span> Clarify</li><li><span>3</span> Organize</li><li><span>4</span> Reflect</li><li><span>5</span> Engage</li>
+        </ol>
+        <section class="method-panel gtd-capture">
+          <div><p class="eyebrow">GET IT OUT OF YOUR HEAD</p><h2>Capture an open loop</h2><p class="method-panel-copy">Write it down first. Decide what it means in the inbox below.</p></div>
+          <form class="gtd-capture-form" id="gtd-plan-form"><label class="sr-only" for="gtd-task">Task or idea</label><input id="gtd-task" name="task" type="text" maxlength="120" placeholder="A task, idea, or thing to remember…" required><button class="button button-dark" type="submit">Capture</button></form>
+        </section>
+        <section class="method-panel gtd-inbox">
+          <div class="panel-heading"><div><p class="eyebrow">CLARIFY: WHAT IS THE NEXT STEP?</p><h2>Inbox <span class="gtd-count">${plan.inbox.length}</span></h2></div><p class="gtd-inbox-hint">Choose what happens next for each item.</p></div>
+          <div class="gtd-inbox-list">${plan.inbox.length ? plan.inbox.map((task, index) => `
+            <article class="gtd-inbox-item"><div class="gtd-inbox-task"><span class="gtd-inbox-dot" aria-hidden="true"></span><p>${escapeHTML(task)}</p></div><div class="gtd-clarify-actions"><span>Organize as</span><button class="gtd-action-button" type="button" data-gtd-clarify="next" data-index="${index}">Next action</button><button class="gtd-action-button" type="button" data-gtd-clarify="waiting" data-index="${index}">Waiting for</button><button class="gtd-action-button" type="button" data-gtd-clarify="someday" data-index="${index}">Someday</button><button class="planner-delete" type="button" data-delete-gtd="inbox" data-index="${index}" aria-label="Delete inbox item">×</button></div></article>`).join("") : '<p class="gtd-empty-inbox">Your inbox is clear. Capture anything on your mind above.</p>'}</div>
+        </section>
+        <section class="gtd-organized" aria-label="Organized lists">
+          <div class="gtd-organized-heading"><div><p class="eyebrow">ORGANIZE & REVIEW</p><h2>Your action lists</h2></div><p>Keep next actions visible; park the rest until it is time to review.</p></div>
+          <div class="gtd-lists">${organizedBuckets.map(([bucket, label]) => `<details class="gtd-list" open><summary>${label}<span>${plan[bucket].length}</span></summary><div class="gtd-list-items">${plan[bucket].map((task, index) => `
+            <div class="gtd-list-item"><div class="gtd-list-task">${escapeHTML(task)}</div><div class="gtd-list-controls"><select data-gtd-status="${bucket}" data-index="${index}" aria-label="Move ${escapeHTML(task)}"><option value="inbox">Inbox</option><option value="next" ${bucket === "next" ? "selected" : ""}>Next action</option><option value="waiting" ${bucket === "waiting" ? "selected" : ""}>Waiting for</option><option value="someday" ${bucket === "someday" ? "selected" : ""}>Someday / maybe</option></select><button class="planner-delete" type="button" data-delete-gtd="${bucket}" data-index="${index}" aria-label="Delete ${escapeHTML(task)}">×</button></div></div>`).join("") || '<p class="gtd-list-empty">Nothing here yet.</p>'}</div></details>`).join("")}</div>
+        </section>
       </div>`;
   } else if (method === "rpm") {
     const plan = data.methodPlans.rpm;
@@ -501,8 +560,9 @@ $("#method-page-content").addEventListener("submit", event => {
   } else if (event.target.id === "method-block-form") {
     const title = String(formData.get("title") || "").trim();
     const time = String(formData.get("time") || "");
-    if (!title || !/^\d{2}:\d{2}$/.test(time)) return;
-    data.methodPlans.blocks.blocks.push({ id: crypto.randomUUID(), title, time, duration: Number(formData.get("duration")) });
+    const duration = Number(formData.get("duration"));
+    if (!title || !isValidClockTime(time) || !Number.isInteger(duration) || duration <= 0 || duration > 120) return;
+    data.methodPlans.blocks.blocks.push({ id: crypto.randomUUID(), title, time, duration });
   } else if (event.target.id === "kanban-plan-form") {
     const task = String(formData.get("task") || "").trim();
     if (!task) return;
@@ -550,6 +610,18 @@ $("#method-page-content").addEventListener("change", event => {
 });
 
 $("#method-page-content").addEventListener("click", event => {
+  const gtdDestination = event.target.dataset.gtdClarify;
+  if (gtdDestination) {
+    const index = Number(event.target.dataset.index);
+    const task = data.methodPlans.gtd.inbox[index];
+    if (task === undefined || !data.methodPlans.gtd[gtdDestination]) return;
+    data.methodPlans.gtd.inbox.splice(index, 1);
+    data.methodPlans.gtd[gtdDestination].push(task);
+    saveData();
+    renderMethodPage("gtd");
+    return;
+  }
+
   const startIndex = event.target.dataset.startPomodoro;
   if (startIndex !== undefined) {
     const round = data.methodPlans.pomodoro.rounds[Number(startIndex)];
