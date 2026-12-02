@@ -30,6 +30,11 @@ const columnNames = {
   progress: "In progress",
   done: "Done"
 };
+const taskStatuses = new Set(Object.keys(columnNames));
+const kanbanStatuses = new Set(["backlog", "todo", "progress", "done"]);
+const gtdBuckets = new Set(["inbox", "next", "waiting", "someday"]);
+const pomodoroDurations = new Set([25, 45, 50]);
+const blockDurations = new Set([15, 30, 45, 60, 90, 120]);
 const modes = {
   focus: { label: "TIME TO FOCUS", button: "Start focus", setting: "focusMinutes" },
   short: { label: "A MOMENT TO RESET", button: "Start break", setting: "shortBreakMinutes" },
@@ -45,15 +50,20 @@ function loadData() {
     const { blocks: legacyBlocks, ...savedData } = parsed;
     const strategyBlocks = Array.isArray(parsed.methodPlans?.blocks?.blocks) ? parsed.methodPlans.blocks.blocks : [];
     const previousScheduleBlocks = Array.isArray(legacyBlocks) ? legacyBlocks : [];
+    const blockIds = new Set();
     const migratedBlocks = [...strategyBlocks, ...previousScheduleBlocks]
-      .filter(block => block && typeof block === "object")
-      .map(block => ({
-        ...block,
-        id: typeof block.id === "string" ? block.id : crypto.randomUUID(),
-        title: typeof block.title === "string" ? block.title : "",
-        time: isValidClockTime(block.time) ? block.time : "09:00",
-        duration: Number.isInteger(block.duration) && block.duration > 0 && block.duration <= 1440 ? block.duration : 60
-      }));
+      .filter(block => block && typeof block === "object" && !Array.isArray(block))
+      .map(block => {
+        const id = typeof block.id === "string" && block.id && !blockIds.has(block.id) ? block.id : crypto.randomUUID();
+        blockIds.add(id);
+        return {
+          ...block,
+          id,
+          title: typeof block.title === "string" ? block.title : "",
+          time: isValidClockTime(block.time) ? block.time : "09:00",
+          duration: Number.isInteger(block.duration) && block.duration > 0 && block.duration <= 1440 ? block.duration : 60
+        };
+      });
     const settings = { ...defaultData.settings };
     for (const [key, maximum] of Object.entries(settingRanges)) {
       const value = parsed.settings?.[key];
@@ -63,31 +73,60 @@ function loadData() {
       ...structuredClone(defaultData),
       ...savedData,
       settings,
-      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks
+        .filter(task => task && typeof task === "object" && !Array.isArray(task))
+        .map(task => ({
+          id: typeof task.id === "string" && task.id ? task.id : crypto.randomUUID(),
+          title: typeof task.title === "string" ? task.title : "",
+          category: typeof task.category === "string" ? task.category : "Personal",
+          frog: task.frog === true,
+          status: taskStatuses.has(task.status) ? task.status : "todo"
+        })) : [],
       methodPlans: {
         pomodoro: {
           rounds: Array.isArray(parsed.methodPlans?.pomodoro?.rounds)
-            ? parsed.methodPlans.pomodoro.rounds.map(round => ({
-              id: typeof round.id === "string" ? round.id : crypto.randomUUID(),
-              task: typeof round.task === "string" ? round.task : "",
-              duration: Number.isInteger(round.duration) && round.duration > 0 && round.duration <= 180 ? round.duration : 25,
-              completed: round.completed === true
-            }))
+            ? parsed.methodPlans.pomodoro.rounds
+              .filter(round => round && typeof round === "object" && !Array.isArray(round))
+              .map(round => ({
+                id: typeof round.id === "string" && round.id ? round.id : crypto.randomUUID(),
+                task: typeof round.task === "string" ? round.task : "",
+                duration: Number.isInteger(round.duration) && round.duration > 0 && round.duration <= 180 ? round.duration : 25,
+                completed: round.completed === true
+              }))
             : []
         },
-        frog: { priorities: Array.isArray(parsed.methodPlans?.frog?.priorities) ? parsed.methodPlans.frog.priorities : [] },
+        frog: {
+          priorities: Array.isArray(parsed.methodPlans?.frog?.priorities)
+            ? parsed.methodPlans.frog.priorities
+              .filter(priority => priority && typeof priority === "object" && !Array.isArray(priority))
+              .map(priority => ({
+                task: typeof priority.task === "string" ? priority.task : "",
+                step: typeof priority.step === "string" ? priority.step : ""
+              }))
+            : []
+        },
         blocks: { blocks: migratedBlocks },
-        kanban: { tasks: Array.isArray(parsed.methodPlans?.kanban?.tasks) ? parsed.methodPlans.kanban.tasks : [] },
+        kanban: {
+          tasks: Array.isArray(parsed.methodPlans?.kanban?.tasks)
+            ? parsed.methodPlans.kanban.tasks
+              .filter(task => task && typeof task === "object" && !Array.isArray(task))
+              .map(task => ({
+                id: typeof task.id === "string" && task.id ? task.id : crypto.randomUUID(),
+                task: typeof task.task === "string" ? task.task : "",
+                status: kanbanStatuses.has(task.status) ? task.status : "todo"
+              }))
+            : []
+        },
         gtd: {
-          inbox: Array.isArray(parsed.methodPlans?.gtd?.inbox) ? parsed.methodPlans.gtd.inbox : [],
-          next: Array.isArray(parsed.methodPlans?.gtd?.next) ? parsed.methodPlans.gtd.next : [],
-          waiting: Array.isArray(parsed.methodPlans?.gtd?.waiting) ? parsed.methodPlans.gtd.waiting : [],
-          someday: Array.isArray(parsed.methodPlans?.gtd?.someday) ? parsed.methodPlans.gtd.someday : []
+          inbox: Array.isArray(parsed.methodPlans?.gtd?.inbox) ? parsed.methodPlans.gtd.inbox.filter(task => typeof task === "string") : [],
+          next: Array.isArray(parsed.methodPlans?.gtd?.next) ? parsed.methodPlans.gtd.next.filter(task => typeof task === "string") : [],
+          waiting: Array.isArray(parsed.methodPlans?.gtd?.waiting) ? parsed.methodPlans.gtd.waiting.filter(task => typeof task === "string") : [],
+          someday: Array.isArray(parsed.methodPlans?.gtd?.someday) ? parsed.methodPlans.gtd.someday.filter(task => typeof task === "string") : []
         },
         rpm: {
           result: typeof parsed.methodPlans?.rpm?.result === "string" ? parsed.methodPlans.rpm.result : "",
           purpose: typeof parsed.methodPlans?.rpm?.purpose === "string" ? parsed.methodPlans.rpm.purpose : "",
-          actions: Array.isArray(parsed.methodPlans?.rpm?.actions) ? parsed.methodPlans.rpm.actions : []
+          actions: Array.isArray(parsed.methodPlans?.rpm?.actions) ? parsed.methodPlans.rpm.actions.filter(action => typeof action === "string") : []
         }
       },
       focusSessions: Number.isInteger(parsed.focusSessions) && parsed.focusSessions >= 0 ? parsed.focusSessions : 0
@@ -102,6 +141,7 @@ const data = loadData();
 let activeView = "dashboard";
 let timerMode = "focus";
 let timerRemaining = data.settings.focusMinutes * 60;
+let timerTotal = timerRemaining;
 let timerDeadline = null;
 let timerInterval = null;
 let timerRunning = false;
@@ -158,11 +198,13 @@ function currentModeDuration() {
 }
 
 function renderTimer() {
-  const total = currentModeDuration();
+  const total = timerTotal;
   $("#timer-display").textContent = formatTime(timerRemaining);
   $("#timer-mode-label").textContent = timerRunning ? "STAY WITH THIS MOMENT" : modes[timerMode].label;
   $("#timer-toggle").textContent = timerRunning ? "Pause" : modes[timerMode].button;
-  $("#timer-session").textContent = `${data.focusSessions % data.settings.sessionsUntilLongBreak} of ${data.settings.sessionsUntilLongBreak} sessions`;
+  const sessionsInCycle = data.focusSessions % data.settings.sessionsUntilLongBreak;
+  const sessionCount = sessionsInCycle || (timerMode === "long" ? data.settings.sessionsUntilLongBreak : 0);
+  $("#timer-session").textContent = `${sessionCount} of ${data.settings.sessionsUntilLongBreak} sessions`;
   $("#timer-hint").textContent = timerMessage;
   $("#timer-progress").style.strokeDasharray = `${timerCircumference}`;
   $("#timer-progress").style.strokeDashoffset = `${timerCircumference * (1 - timerRemaining / total)}`;
@@ -189,6 +231,7 @@ function switchMode(mode, message = "One thing at a time. You've got this.", pre
   }
   timerMode = mode;
   timerRemaining = currentModeDuration();
+  timerTotal = timerRemaining;
   timerMessage = message;
   renderTimer();
 }
@@ -521,6 +564,7 @@ $("#board-columns").addEventListener("change", event => {
   if (!taskId) return;
   const task = data.tasks.find(item => item.id === taskId);
   if (!task) return;
+  if (!taskStatuses.has(event.target.value)) return;
   task.status = event.target.value;
   if (task.status === "done") task.frog = false;
   saveData();
@@ -550,8 +594,9 @@ $("#method-page-content").addEventListener("submit", event => {
 
   if (event.target.id === "pomodoro-plan-form") {
     const task = String(formData.get("task") || "").trim();
-    if (!task) return;
-    data.methodPlans.pomodoro.rounds.push({ id: crypto.randomUUID(), task, duration: Number(formData.get("duration")), completed: false });
+    const duration = Number(formData.get("duration"));
+    if (!task || !pomodoroDurations.has(duration)) return;
+    data.methodPlans.pomodoro.rounds.push({ id: crypto.randomUUID(), task, duration, completed: false });
   } else if (event.target.id === "frog-plan-form") {
     const task = String(formData.get("task") || "").trim();
     const step = String(formData.get("step") || "").trim();
@@ -561,16 +606,17 @@ $("#method-page-content").addEventListener("submit", event => {
     const title = String(formData.get("title") || "").trim();
     const time = String(formData.get("time") || "");
     const duration = Number(formData.get("duration"));
-    if (!title || !isValidClockTime(time) || !Number.isInteger(duration) || duration <= 0 || duration > 120) return;
+    if (!title || !isValidClockTime(time) || !blockDurations.has(duration)) return;
     data.methodPlans.blocks.blocks.push({ id: crypto.randomUUID(), title, time, duration });
   } else if (event.target.id === "kanban-plan-form") {
     const task = String(formData.get("task") || "").trim();
-    if (!task) return;
-    data.methodPlans.kanban.tasks.push({ id: crypto.randomUUID(), task, status: String(formData.get("status")) });
+    const status = String(formData.get("status") || "");
+    if (!task || !kanbanStatuses.has(status)) return;
+    data.methodPlans.kanban.tasks.push({ id: crypto.randomUUID(), task, status });
   } else if (event.target.id === "gtd-plan-form") {
     const task = String(formData.get("task") || "").trim();
     const bucket = String(formData.get("bucket") || "inbox");
-    if (!task || !data.methodPlans.gtd[bucket]) return;
+    if (!task || !gtdBuckets.has(bucket)) return;
     data.methodPlans.gtd[bucket].push(task);
   } else if (event.target.id === "rpm-plan-form") {
     data.methodPlans.rpm.result = String(formData.get("result") || "").trim();
@@ -591,7 +637,8 @@ $("#method-page-content").addEventListener("change", event => {
   const kanbanId = event.target.dataset.kanbanStatus;
   if (kanbanId) {
     const task = data.methodPlans.kanban.tasks.find(item => item.id === kanbanId);
-    if (task) task.status = event.target.value;
+    if (!task || !kanbanStatuses.has(event.target.value)) return;
+    task.status = event.target.value;
     saveData();
     renderMethodPage("kanban");
     return;
@@ -599,11 +646,13 @@ $("#method-page-content").addEventListener("change", event => {
 
   const gtdBucket = event.target.dataset.gtdStatus;
   if (gtdBucket) {
+    const destination = event.target.value;
     const index = Number(event.target.dataset.index);
+    if (!gtdBuckets.has(gtdBucket) || !gtdBuckets.has(destination) || !Number.isInteger(index) || index < 0) return;
     const task = data.methodPlans.gtd[gtdBucket][index];
     if (task === undefined) return;
     data.methodPlans.gtd[gtdBucket].splice(index, 1);
-    data.methodPlans.gtd[event.target.value].push(task);
+    data.methodPlans.gtd[destination].push(task);
     saveData();
     renderMethodPage("gtd");
   }
@@ -613,6 +662,7 @@ $("#method-page-content").addEventListener("click", event => {
   const gtdDestination = event.target.dataset.gtdClarify;
   if (gtdDestination) {
     const index = Number(event.target.dataset.index);
+    if (!["next", "waiting", "someday"].includes(gtdDestination) || !Number.isInteger(index) || index < 0) return;
     const task = data.methodPlans.gtd.inbox[index];
     if (task === undefined || !data.methodPlans.gtd[gtdDestination]) return;
     data.methodPlans.gtd.inbox.splice(index, 1);
@@ -624,7 +674,9 @@ $("#method-page-content").addEventListener("click", event => {
 
   const startIndex = event.target.dataset.startPomodoro;
   if (startIndex !== undefined) {
-    const round = data.methodPlans.pomodoro.rounds[Number(startIndex)];
+    const index = Number(startIndex);
+    if (!Number.isInteger(index) || index < 0 || index >= data.methodPlans.pomodoro.rounds.length) return;
+    const round = data.methodPlans.pomodoro.rounds[index];
     if (!round) return;
     focusDurationOverride = Number(round.duration);
     activePomodoroRoundId = round.id;
@@ -635,8 +687,10 @@ $("#method-page-content").addEventListener("click", event => {
 
   const completeIndex = event.target.dataset.completeMethodItem;
   if (completeIndex !== undefined) {
-    const round = data.methodPlans.pomodoro.rounds[Number(completeIndex)];
-    if (round) round.completed = !round.completed;
+    const index = Number(event.target.dataset.index);
+    if (completeIndex !== "pomodoro" || !Number.isInteger(index) || index < 0 || index >= data.methodPlans.pomodoro.rounds.length) return;
+    const round = data.methodPlans.pomodoro.rounds[index];
+    round.completed = !round.completed;
     saveData();
     renderMethodPage("pomodoro");
     return;
@@ -645,8 +699,9 @@ $("#method-page-content").addEventListener("click", event => {
   const moveItem = event.target.dataset.moveMethodItem;
   if (moveItem) {
     const index = Number(event.target.dataset.index);
-    const target = moveItem === "frog-up" ? index - 1 : index + 1;
     const priorities = data.methodPlans.frog.priorities;
+    if (!["frog-up", "frog-down"].includes(moveItem) || !Number.isInteger(index) || index < 0 || index >= priorities.length) return;
+    const target = moveItem === "frog-up" ? index - 1 : index + 1;
     if (target >= 0 && target < priorities.length) {
       [priorities[index], priorities[target]] = [priorities[target], priorities[index]];
       saveData();
@@ -666,7 +721,12 @@ $("#method-page-content").addEventListener("click", event => {
   const deleteIndex = event.target.dataset.deleteMethodItem;
   if (deleteIndex !== undefined) {
     const method = event.target.dataset.deleteMethodItem;
-    data.methodPlans[method][method === "pomodoro" ? "rounds" : method === "frog" ? "priorities" : method === "blocks" ? "blocks" : "actions"].splice(Number(event.target.dataset.index), 1);
+    const lists = { pomodoro: "rounds", frog: "priorities", blocks: "blocks", rpm: "actions" };
+    if (!Object.hasOwn(lists, method)) return;
+    const listName = lists[method];
+    const index = Number(event.target.dataset.index);
+    if (!listName || !Number.isInteger(index) || index < 0 || index >= data.methodPlans[method][listName].length) return;
+    data.methodPlans[method][listName].splice(index, 1);
     saveData();
     if (method === "blocks") renderSchedule();
     renderMethodPage(method);
@@ -674,23 +734,15 @@ $("#method-page-content").addEventListener("click", event => {
   }
 
   const gtdBucket = event.target.dataset.deleteGtd;
-  if (gtdBucket) {
-    data.methodPlans.gtd[gtdBucket].splice(Number(event.target.dataset.index), 1);
+  if (gtdBucket && gtdBuckets.has(gtdBucket)) {
+    const index = Number(event.target.dataset.index);
+    if (!Number.isInteger(index) || index < 0 || index >= data.methodPlans.gtd[gtdBucket].length) return;
+    data.methodPlans.gtd[gtdBucket].splice(index, 1);
     saveData();
     renderMethodPage("gtd");
     return;
   }
 
-  const kanbanId = event.target.dataset.kanbanNext;
-  if (kanbanId) {
-    const task = data.methodPlans.kanban.tasks.find(item => item.id === kanbanId);
-    if (task) {
-      const statuses = ["backlog", "todo", "progress", "done"];
-      task.status = statuses[Math.min(statuses.indexOf(task.status) + 1, statuses.length - 1)];
-      saveData();
-      renderMethodPage("kanban");
-    }
-  }
 });
 
 const settingsDialog = $("#settings-dialog");
@@ -712,7 +764,10 @@ $("#settings-form").addEventListener("submit", event => {
   }
   data.settings = settings;
   saveData();
-  if (!timerRunning) timerRemaining = currentModeDuration();
+  if (!timerRunning) {
+    timerRemaining = currentModeDuration();
+    timerTotal = timerRemaining;
+  }
   timerMessage = "Timer settings saved.";
   renderTimer();
   settingsDialog.close();
