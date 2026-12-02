@@ -19,3 +19,4 @@ Then open [http://localhost:8000](http://localhost:8000).
 - “Eat the Frog” priority marker and daily progress
 - Daily time-block planner
 - Short practical guides to six planning and focus strategies
+- Dedicated Pomodoro, Eat the Frog, Time Blocking, Kanban, GTD, and RPM planners with plans saved on this device
