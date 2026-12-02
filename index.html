@@ -23,17 +23,16 @@
         <nav class="primary-nav" aria-label="Main navigation">
           <button class="nav-link active" type="button" data-view="dashboard"><span aria-hidden="true">◫</span> Overview</button>
           <button class="nav-link" type="button" data-view="tasks"><span aria-hidden="true">☷</span> Task board</button>
-          <button class="nav-link" type="button" data-view="schedule"><span aria-hidden="true">▦</span> Time blocks</button>
           <button class="nav-link" type="button" data-view="methods"><span aria-hidden="true">✳</span> Strategies</button>
           <details class="strategy-nav" id="strategy-nav">
             <summary class="nav-link"><span aria-hidden="true">↳</span> Strategy planners</summary>
             <div class="strategy-nav-items">
-              <button class="nav-link strategy-nav-link" type="button" data-method="pomodoro"><span aria-hidden="true">◷</span> Pomodoro</button>
-              <button class="nav-link strategy-nav-link" type="button" data-method="frog"><span aria-hidden="true">✳</span> Eat the Frog</button>
-              <button class="nav-link strategy-nav-link" type="button" data-method="blocks"><span aria-hidden="true">▦</span> Time Blocking</button>
-              <button class="nav-link strategy-nav-link" type="button" data-method="kanban"><span aria-hidden="true">▤</span> Kanban</button>
-              <button class="nav-link strategy-nav-link" type="button" data-method="gtd"><span aria-hidden="true">⌁</span> Getting Things Done</button>
-              <button class="nav-link strategy-nav-link" type="button" data-method="rpm"><span aria-hidden="true">◎</span> Rapid Planning</button>
+              <a class="nav-link strategy-nav-link" href="#method/pomodoro" data-method="pomodoro"><span aria-hidden="true">◷</span> Pomodoro</a>
+              <a class="nav-link strategy-nav-link" href="#method/frog" data-method="frog"><span aria-hidden="true">✳</span> Eat the Frog</a>
+              <a class="nav-link strategy-nav-link" href="#method/blocks" data-method="blocks"><span aria-hidden="true">▦</span> Time Blocking</a>
+              <a class="nav-link strategy-nav-link" href="#method/kanban" data-method="kanban"><span aria-hidden="true">▤</span> Kanban</a>
+              <a class="nav-link strategy-nav-link" href="#method/gtd" data-method="gtd"><span aria-hidden="true">⌁</span> Getting Things Done</a>
+              <a class="nav-link strategy-nav-link" href="#method/rpm" data-method="rpm"><span aria-hidden="true">◎</span> Rapid Planning</a>
             </div>
           </details>
         </nav>
@@ -126,7 +125,7 @@
                 <p class="eyebrow">MAKE SPACE FOR IT</p>
                 <h2 id="schedule-preview-title">Today's time blocks</h2>
               </div>
-              <button class="text-button" type="button" data-go="schedule">Open schedule <span aria-hidden="true">→</span></button>
+              <a class="text-button" href="#method/blocks">Open Time Blocking planner <span aria-hidden="true">→</span></a>
             </div>
             <div class="block-preview-list" id="block-preview-list"></div>
           </section>
@@ -163,37 +162,6 @@
           <div class="board-columns" id="board-columns"></div>
         </section>
 
-        <section class="view" id="view-schedule" aria-labelledby="schedule-title">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">GIVE YOUR PRIORITIES A PLACE TO LAND</p>
-              <h1 id="schedule-title">Time blocks</h1>
-              <p class="heading-copy">Estimate, schedule, and leave a little breathing room between things.</p>
-            </div>
-          </div>
-          <section class="panel block-entry-panel" aria-labelledby="block-form-title">
-            <div class="panel-heading">
-              <div><p class="eyebrow">PLAN YOUR DAY</p><h2 id="block-form-title">Add a time block</h2></div>
-            </div>
-            <form class="block-form" id="block-form">
-              <label>What will you work on?<input name="title" type="text" maxlength="120" placeholder="e.g. Draft project outline" required></label>
-              <label>Start time<input name="time" type="time" required></label>
-              <label>Duration
-                <select name="duration">
-                  <option value="15">15 minutes</option><option value="30">30 minutes</option>
-                  <option value="45">45 minutes</option><option value="60" selected>1 hour</option>
-                  <option value="90">1.5 hours</option><option value="120">2 hours</option>
-                </select>
-              </label>
-              <button class="button button-dark" type="submit"><span aria-hidden="true">＋</span> Add to day</button>
-            </form>
-          </section>
-          <section class="panel full-schedule-panel" aria-labelledby="full-schedule-title">
-            <div class="panel-heading"><div><p class="eyebrow">TODAY, ONE BLOCK AT A TIME</p><h2 id="full-schedule-title">Your schedule</h2></div></div>
-            <div id="full-schedule-list" class="full-schedule-list"></div>
-          </section>
-        </section>
-
         <section class="view" id="view-methods" aria-labelledby="methods-title">
           <div class="page-heading">
             <div>
@@ -216,7 +184,7 @@
                 <li>Repeat as needed, adjusting the rhythm to suit you.</li>
               </ol>
               <p>Regular breaks support sustained attention and make it easier to notice how you spend focused time.</p>
-              <div class="method-actions"><button class="text-button" type="button" data-method="pomodoro">Open Pomodoro planner <span aria-hidden="true">→</span></button></div>
+              <div class="method-actions"><a class="text-button" href="#method/pomodoro">Open Pomodoro planner <span aria-hidden="true">→</span></a></div>
             </article>
             <article class="method-card method-frog">
               <div class="method-card-top"><span class="method-icon" aria-hidden="true">✳</span><span class="method-tag">PRIORITIZE</span></div>
@@ -232,7 +200,7 @@
               <p>Finishing an important task early can create a sense of accomplishment and momentum.</p>
               <div class="method-actions">
                 <a class="text-button" href="https://todoist.com/productivity-methods/eat-the-frog" target="_blank" rel="noopener noreferrer">Read about Eat the Frog <span aria-hidden="true">↗</span></a>
-                <button class="text-button" type="button" data-method="frog">Open Frog planner <span aria-hidden="true">→</span></button>
+                <a class="text-button" href="#method/frog">Open Frog planner <span aria-hidden="true">→</span></a>
               </div>
             </article>
             <article class="method-card method-blocks">
@@ -247,7 +215,7 @@
                 <li>Work through the plan, one block at a time.</li>
                 <li>Adjust future blocks when tasks take more or less time.</li>
               </ol>
-              <div class="method-actions"><button class="text-button" type="button" data-method="blocks">Open Time Blocking planner <span aria-hidden="true">→</span></button></div>
+              <div class="method-actions"><a class="text-button" href="#method/blocks">Open Time Blocking planner <span aria-hidden="true">→</span></a></div>
             </article>
             <article class="method-card method-kanban">
               <div class="method-card-top"><span class="method-icon" aria-hidden="true">▤</span><span class="method-tag">SEE YOUR PROGRESS</span></div>
@@ -261,7 +229,7 @@
                 <li><strong>Done:</strong> Keep completed tasks visible.</li>
               </ol>
               <p>A shared board can also improve transparency when working with others.</p>
-              <div class="method-actions"><button class="text-button" type="button" data-method="kanban">Open Kanban planner <span aria-hidden="true">→</span></button></div>
+              <div class="method-actions"><a class="text-button" href="#method/kanban">Open Kanban planner <span aria-hidden="true">→</span></a></div>
             </article>
             <article class="method-card method-gtd">
               <div class="method-card-top"><span class="method-icon" aria-hidden="true">⌁</span><span class="method-tag">CLEAR YOUR HEAD</span></div>
@@ -277,7 +245,7 @@
               </ol>
               <div class="method-actions">
                 <a class="text-button" href="https://gettingthingsdone.com/getting-things-done-the-art-of-stress-free-productivity/" target="_blank" rel="noopener noreferrer">Explore the GTD book <span aria-hidden="true">↗</span></a>
-                <button class="text-button" type="button" data-method="gtd">Open GTD planner <span aria-hidden="true">→</span></button>
+                <a class="text-button" href="#method/gtd">Open GTD planner <span aria-hidden="true">→</span></a>
               </div>
             </article>
             <article class="method-card method-rpm">
@@ -293,7 +261,7 @@
               <p>Make results measurable and time-bound, then turn the plan into tasks you can schedule.</p>
               <div class="method-actions">
                 <a class="text-button" href="https://www.tonyrobbins.com/pdfs/Workbook-Time-of-your-Life.pdf" target="_blank" rel="noopener noreferrer">Explore the RPM workbook <span aria-hidden="true">↗</span></a>
-                <button class="text-button" type="button" data-method="rpm">Open RPM planner <span aria-hidden="true">→</span></button>
+                <a class="text-button" href="#method/rpm">Open RPM planner <span aria-hidden="true">→</span></a>
               </div>
             </article>
           </div>

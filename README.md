@@ -17,6 +17,6 @@ Then open [http://localhost:8000](http://localhost:8000).
 - Pomodoro-style focus and break timer with editable durations
 - Task board with Backlog, To do, In progress, and Done columns
 - “Eat the Frog” priority marker and daily progress
-- Daily time-block planner
+- Time-block schedule preview linked to the dedicated Time Blocking strategy planner
 - Short practical guides to six planning and focus strategies
 - Dedicated Pomodoro, Eat the Frog, Time Blocking, Kanban, GTD, and RPM planners with plans saved on this device

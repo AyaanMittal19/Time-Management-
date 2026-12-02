@@ -7,7 +7,6 @@ const defaultData = {
     sessionsUntilLongBreak: 4
   },
   tasks: [],
-  blocks: [],
   focusSessions: 0,
   methodPlans: {
     pomodoro: { rounds: [] },
@@ -43,6 +42,18 @@ function loadData() {
 
   try {
     const parsed = JSON.parse(saved);
+    const { blocks: legacyBlocks, ...savedData } = parsed;
+    const strategyBlocks = Array.isArray(parsed.methodPlans?.blocks?.blocks) ? parsed.methodPlans.blocks.blocks : [];
+    const previousScheduleBlocks = Array.isArray(legacyBlocks) ? legacyBlocks : [];
+    const migratedBlocks = [...strategyBlocks, ...previousScheduleBlocks]
+      .filter(block => block && typeof block === "object")
+      .map(block => ({
+        ...block,
+        id: typeof block.id === "string" ? block.id : crypto.randomUUID(),
+        title: typeof block.title === "string" ? block.title : "",
+        time: typeof block.time === "string" && /^\d{2}:\d{2}$/.test(block.time) ? block.time : "09:00",
+        duration: Number.isInteger(block.duration) && block.duration > 0 ? block.duration : 60
+      }));
     const settings = { ...defaultData.settings };
     for (const [key, maximum] of Object.entries(settingRanges)) {
       const value = parsed.settings?.[key];
@@ -50,10 +61,9 @@ function loadData() {
     }
     return {
       ...structuredClone(defaultData),
-      ...parsed,
+      ...savedData,
       settings,
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-      blocks: Array.isArray(parsed.blocks) ? parsed.blocks : [],
       methodPlans: {
         pomodoro: {
           rounds: Array.isArray(parsed.methodPlans?.pomodoro?.rounds)
@@ -66,14 +76,7 @@ function loadData() {
             : []
         },
         frog: { priorities: Array.isArray(parsed.methodPlans?.frog?.priorities) ? parsed.methodPlans.frog.priorities : [] },
-        blocks: {
-          blocks: Array.isArray(parsed.methodPlans?.blocks?.blocks)
-            ? parsed.methodPlans.blocks.blocks.map(block => ({
-              ...block,
-              id: typeof block.id === "string" ? block.id : crypto.randomUUID()
-            }))
-            : []
-        },
+        blocks: { blocks: migratedBlocks },
         kanban: { tasks: Array.isArray(parsed.methodPlans?.kanban?.tasks) ? parsed.methodPlans.kanban.tasks : [] },
         gtd: {
           inbox: Array.isArray(parsed.methodPlans?.gtd?.inbox) ? parsed.methodPlans.gtd.inbox : [],
@@ -253,20 +256,11 @@ function renderTasks() {
 }
 
 function renderSchedule() {
-  const sortedBlocks = [...data.blocks].sort((a, b) => a.time.localeCompare(b.time));
+  const sortedBlocks = [...data.methodPlans.blocks.blocks].sort((a, b) => a.time.localeCompare(b.time));
   const preview = sortedBlocks.slice(0, 4);
   $("#block-preview-list").innerHTML = preview.length ? preview.map(block => `
     <div class="block-chip"><span class="block-chip-time">${formatClock(block.time)}</span><span>${escapeHTML(block.title)}</span></div>
-  `).join("") : '<p class="empty-state">No time blocks yet. Give something important a place in your day.</p>';
-  $("#full-schedule-list").innerHTML = sortedBlocks.length ? sortedBlocks.map(block => `
-    <div class="schedule-row">
-      <span class="schedule-row-time">${formatClock(block.time)}</span>
-      <span class="schedule-row-line" aria-hidden="true"></span>
-      <span class="schedule-row-title">${escapeHTML(block.title)}</span>
-      <span class="schedule-row-duration">${block.duration} min</span>
-      <button class="schedule-delete" type="button" data-delete-block="${escapeHTML(block.id)}" aria-label="Delete ${escapeHTML(block.title)}">×</button>
-    </div>
-  `).join("") : '<p class="empty-state">Your schedule is clear for now. Add a block to get started.</p>';
+  `).join("") : '<p class="empty-state">No time blocks yet. Plan your day with the Time Blocking strategy.</p>';
 }
 
 function renderAll() {
@@ -419,7 +413,7 @@ function showView(view, method = null) {
   });
   const strategyNav = $("#strategy-nav");
   if (strategyNav) strategyNav.open = view === "method" && !(window.matchMedia?.("(max-width: 760px)").matches ?? false);
-  const names = { dashboard: "Overview", tasks: "Task board", schedule: "Time blocks", methods: "Strategies", method: "Strategy planner" };
+  const names = { dashboard: "Overview", tasks: "Task board", methods: "Strategies", method: "Strategy planner" };
   $("#page-name").textContent = method ? methodPages[method]?.title || "Strategy planner" : names[view];
   if (view === "method" && method) renderMethodPage(method);
   if (view === "tasks") $("#task-title").focus();
@@ -451,12 +445,6 @@ document.querySelectorAll("[data-view]").forEach(button => {
 document.querySelectorAll("[data-go]").forEach(button => {
   button.addEventListener("click", () => {
     window.location.hash = button.dataset.go;
-  });
-});
-document.querySelectorAll("[data-method]").forEach(button => {
-  button.addEventListener("click", () => {
-    const method = button.dataset.method;
-    window.location.hash = `method/${method}`;
   });
 });
 document.querySelectorAll(".timer-tab").forEach(button => {
@@ -497,26 +485,6 @@ $("#today-task-list").addEventListener("change", event => {
   renderTasks();
 });
 
-$("#block-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const formData = new FormData(event.currentTarget);
-  const title = String(formData.get("title") || "").trim();
-  const time = String(formData.get("time") || "");
-  const duration = Number(formData.get("duration"));
-  if (!title || !/^\d{2}:\d{2}$/.test(time) || !Number.isInteger(duration) || duration <= 0) return;
-  data.blocks.push({ id: crypto.randomUUID(), title, time, duration });
-  saveData();
-  event.currentTarget.reset();
-  renderSchedule();
-});
-$("#full-schedule-list").addEventListener("click", event => {
-  const blockId = event.target.dataset.deleteBlock;
-  if (!blockId) return;
-  data.blocks = data.blocks.filter(block => block.id !== blockId);
-  saveData();
-  renderSchedule();
-});
-
 $("#method-page-content").addEventListener("submit", event => {
   event.preventDefault();
   const formData = new FormData(event.target);
@@ -554,6 +522,7 @@ $("#method-page-content").addEventListener("submit", event => {
   }
 
   saveData();
+  renderSchedule();
   const method = Object.keys(methodPages).find(name => methodPages[name] && window.location.hash === `#method/${name}`);
   if (method) renderMethodPage(method);
 });
@@ -627,6 +596,7 @@ $("#method-page-content").addEventListener("click", event => {
     const method = event.target.dataset.deleteMethodItem;
     data.methodPlans[method][method === "pomodoro" ? "rounds" : method === "frog" ? "priorities" : method === "blocks" ? "blocks" : "actions"].splice(Number(event.target.dataset.index), 1);
     saveData();
+    if (method === "blocks") renderSchedule();
     renderMethodPage(method);
     return;
   }
@@ -688,7 +658,7 @@ function routeFromHash() {
     return;
   }
   const view = window.location.hash.replace(/^#/, "");
-  if (["dashboard", "tasks", "schedule", "methods"].includes(view)) showView(view);
+  if (["dashboard", "tasks", "methods"].includes(view)) showView(view);
   else showView("dashboard");
 }
 

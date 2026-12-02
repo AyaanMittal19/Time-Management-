@@ -50,7 +50,7 @@ button { cursor: pointer; }
 .strategy-nav > summary::after { color: #8a9287; content: "⌄"; font-size: 11px; margin-left: auto; }
 .strategy-nav[open] > summary::after { content: "⌃"; }
 .strategy-nav-items { border-left: 1px solid #dfe3d9; display: grid; gap: 3px; margin: 3px 0 4px 20px; padding-left: 7px; }
-.strategy-nav-link { font-size: 12px; padding: 9px 10px; }
+.strategy-nav-link { font-size: 12px; padding: 9px 10px; text-decoration: none; }
 .strategy-nav-link span { font-size: 14px; }
 .sidebar-note { background: #e8ebdf; border-radius: 12px; margin-top: auto; padding: 16px; }
 .note-sun { color: #a78748; font-size: 20px; }
@@ -140,11 +140,11 @@ h1 em { color: #62805c; font-weight: 500; }
 .method-strip h2 { font-size: 16px; }
 .method-strip .button { min-height: 36px; }
 
-.task-entry-panel, .block-entry-panel { margin-bottom: 20px; padding: 18px; }
+.task-entry-panel { margin-bottom: 20px; padding: 18px; }
 .task-form { align-items: center; display: flex; gap: 10px; }
 .task-form > input { background: #fafaf7; border: 1px solid #e8eae2; border-radius: 8px; color: var(--ink); flex: 1; min-width: 100px; padding: 11px 12px; }
-.task-form > input:focus, .task-form select:focus, .block-form input:focus, .block-form select:focus, .settings-dialog input:focus { border-color: #8da288; outline: 3px solid rgb(110 143 104 / 15%); }
-.task-form select, .block-form select { background: #fafaf7; border: 1px solid #e8eae2; border-radius: 8px; color: #5b655b; padding: 10px; }
+.task-form > input:focus, .task-form select:focus, .planner-form input:focus, .planner-form select:focus, .planner-form textarea:focus, .settings-dialog input:focus { border-color: #8da288; outline: 3px solid rgb(110 143 104 / 15%); }
+.task-form select { background: #fafaf7; border: 1px solid #e8eae2; border-radius: 8px; color: #5b655b; padding: 10px; }
 .frog-check { align-items: center; color: #7d765d; display: flex; font-size: 11px; gap: 6px; white-space: nowrap; }
 .frog-check input { accent-color: #b19053; }
 .board-columns { align-items: start; display: grid; gap: 13px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -161,17 +161,6 @@ h1 em { color: #62805c; font-weight: 500; }
 .delete-task { background: transparent; border: 0; color: #a1a69d; font-size: 15px; line-height: 1; padding: 3px; }
 .delete-task:hover { color: #a65d50; }
 
-.block-form { align-items: end; display: grid; gap: 12px; grid-template-columns: minmax(200px, 1fr) 150px 160px auto; }
-.block-form label { color: #667064; display: grid; font-size: 10px; font-weight: 700; gap: 7px; }
-.block-form input, .block-form select { color: #4c574d; min-height: 40px; width: 100%; }
-.full-schedule-panel { padding: 22px 24px; }
-.full-schedule-list { margin-top: 16px; }
-.schedule-row { align-items: center; border-top: 1px solid #eff0e9; display: grid; gap: 14px; grid-template-columns: 90px 4px 1fr auto; min-height: 64px; }
-.schedule-row-time { color: #75826f; font-size: 11px; font-weight: 700; }
-.schedule-row-line { background: #a6b69b; border-radius: 4px; height: 28px; }
-.schedule-row-title { color: #515a50; font-size: 12px; }
-.schedule-row-duration { color: #9a9f95; font-size: 10px; }
-.schedule-delete { background: transparent; border: 0; color: #a3a89f; font-size: 14px; }
 
 .methods-grid { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .method-card {
@@ -333,9 +322,6 @@ h1 em { color: #62805c; font-weight: 500; }
   .task-form select { flex: 1; }
   .board-columns { gap: 9px; grid-template-columns: 1fr 1fr; }
   .board-column { padding: 9px; }
-  .block-form { grid-template-columns: 1fr 1fr; }
-  .block-form label:first-child { grid-column: 1 / -1; }
-  .block-form .button { align-self: end; }
   .methods-grid { gap: 11px; grid-template-columns: 1fr; }
   .method-card { min-height: auto; padding: 17px; }
   .method-card > p { min-height: 0; }
@@ -352,8 +338,5 @@ h1 em { color: #62805c; font-weight: 500; }
   .topbar-date { gap: 4px; }
   .page-heading .button { font-size: 11px; min-height: 36px; }
   .board-columns { grid-template-columns: 1fr; }
-  .block-form { grid-template-columns: 1fr; }
-  .block-form label:first-child { grid-column: auto; }
-  .block-form .button { width: 100%; }
   .kanban-mini, .gtd-columns { grid-template-columns: 1fr; }
 }
