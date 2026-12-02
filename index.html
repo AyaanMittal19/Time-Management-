@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5f0">
+    <title>Daylight — make time for what matters</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#dashboard" aria-label="Daylight home">
+          <span class="brand-mark" aria-hidden="true">d</span>
+          <span>daylight<span class="brand-period">.</span></span>
+        </a>
+
+        <p class="nav-label">WORKSPACE</p>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <button class="nav-link active" type="button" data-view="dashboard"><span aria-hidden="true">◫</span> Overview</button>
+          <button class="nav-link" type="button" data-view="tasks"><span aria-hidden="true">☷</span> Task board</button>
+          <button class="nav-link" type="button" data-view="schedule"><span aria-hidden="true">▦</span> Time blocks</button>
+          <button class="nav-link" type="button" data-view="methods"><span aria-hidden="true">✳</span> Strategies</button>
+        </nav>
+
+        <div class="sidebar-note">
+          <span class="note-sun" aria-hidden="true">☼</span>
+          <p class="note-title">A gentle reminder</p>
+          <p>You don't have to do it all. Just the next thing.</p>
+        </div>
+        <div class="sidebar-footer"><span class="status-dot"></span> Your plans stay on this device</div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark" aria-hidden="true">d</span> daylight<span class="brand-period">.</span></div>
+          <div class="breadcrumb"><span>Workspace</span><span class="crumb-divider">/</span><strong id="page-name">Overview</strong></div>
+          <div class="topbar-date"><span class="date-sun" aria-hidden="true">☼</span><span id="today-date"></span></div>
+        </header>
+
+        <section class="view active" id="view-dashboard" aria-labelledby="welcome-title">
+          <div class="page-heading welcome-heading">
+            <div>
+              <p class="eyebrow" id="welcome-date">YOUR DAY, AT YOUR PACE</p>
+              <h1 id="welcome-title">Make room for <em>meaningful</em> work.</h1>
+              <p class="heading-copy">A little structure can make a lot of space. What matters today?</p>
+            </div>
+            <button class="button button-dark" type="button" data-go="tasks"><span aria-hidden="true">＋</span> Plan a task</button>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel focus-panel" aria-labelledby="focus-title">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">FIND YOUR FLOW</p>
+                  <h2 id="focus-title">Focus timer</h2>
+                </div>
+                <button class="icon-button" type="button" id="open-settings" aria-label="Timer settings" title="Timer settings">⚙</button>
+              </div>
+              <div class="timer-tabs" role="group" aria-label="Timer mode">
+                <button class="timer-tab active" type="button" data-mode="focus">Focus</button>
+                <button class="timer-tab" type="button" data-mode="short">Short break</button>
+                <button class="timer-tab" type="button" data-mode="long">Long break</button>
+              </div>
+              <div class="timer-wrap">
+                <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true">
+                  <circle class="timer-track" cx="110" cy="110" r="99"></circle>
+                  <circle class="timer-progress" id="timer-progress" cx="110" cy="110" r="99"></circle>
+                </svg>
+                <div class="timer-readout">
+                  <span class="timer-mode-label" id="timer-mode-label">TIME TO FOCUS</span>
+                  <span class="timer-time" id="timer-display">25:00</span>
+                  <span class="timer-session" id="timer-session">0 of 4 sessions</span>
+                </div>
+              </div>
+              <div class="timer-actions">
+                <button class="button button-dark timer-start" id="timer-toggle" type="button">Start focus</button>
+                <button class="button button-light" id="timer-reset" type="button">Reset</button>
+              </div>
+              <p class="timer-hint" id="timer-hint" aria-live="polite">One thing at a time. You've got this.</p>
+            </section>
+
+            <section class="panel day-panel" aria-labelledby="day-title">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">SMALL STEPS ADD UP</p>
+                  <h2 id="day-title">Your day</h2>
+                </div>
+                <span class="day-count" id="day-count">0 / 0</span>
+              </div>
+              <div class="progress-track"><span id="day-progress"></span></div>
+              <div class="frog-card" id="frog-card">
+                <div class="frog-icon" aria-hidden="true">✳</div>
+                <div class="frog-content">
+                  <span class="mini-label">EAT THE FROG</span>
+                  <p id="frog-task">Choose your most important task and start there.</p>
+                </div>
+                <button class="text-button" type="button" data-go="tasks">Plan it <span aria-hidden="true">↗</span></button>
+              </div>
+              <div class="today-list-heading">
+                <h3>On your list</h3>
+                <button class="text-button" type="button" data-go="tasks">See board <span aria-hidden="true">→</span></button>
+              </div>
+              <div class="today-task-list" id="today-task-list"></div>
+            </section>
+          </div>
+
+          <section class="panel schedule-preview" aria-labelledby="schedule-preview-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">MAKE SPACE FOR IT</p>
+                <h2 id="schedule-preview-title">Today's time blocks</h2>
+              </div>
+              <button class="text-button" type="button" data-go="schedule">Open schedule <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="block-preview-list" id="block-preview-list"></div>
+          </section>
+
+          <section class="method-strip">
+            <div><p class="eyebrow">A TOOLKIT, NOT A RULEBOOK</p><h2>Find a rhythm that works for you.</h2></div>
+            <button class="button button-outline" type="button" data-go="methods">Explore strategies <span aria-hidden="true">↗</span></button>
+          </section>
+        </section>
+
+        <section class="view" id="view-tasks" aria-labelledby="tasks-title">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">CLEAR YOUR HEAD, THEN MAKE A PLAN</p>
+              <h1 id="tasks-title">Your task board</h1>
+              <p class="heading-copy">Capture what needs doing. Move one thing forward at a time.</p>
+            </div>
+          </div>
+          <section class="panel task-entry-panel" aria-label="Add a task">
+            <form class="task-form" id="task-form">
+              <label class="sr-only" for="task-title">Task name</label>
+              <input id="task-title" name="title" type="text" maxlength="120" placeholder="What's on your mind?" required>
+              <label class="sr-only" for="task-category">Category</label>
+              <select id="task-category" name="category" aria-label="Task category">
+                <option value="Personal">Personal</option>
+                <option value="Work">Work</option>
+                <option value="Study">Study</option>
+                <option value="Admin">Admin</option>
+              </select>
+              <label class="frog-check"><input name="frog" type="checkbox"><span>My frog</span></label>
+              <button class="button button-dark" type="submit"><span aria-hidden="true">＋</span> Add task</button>
+            </form>
+          </section>
+          <div class="board-columns" id="board-columns"></div>
+        </section>
+
+        <section class="view" id="view-schedule" aria-labelledby="schedule-title">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">GIVE YOUR PRIORITIES A PLACE TO LAND</p>
+              <h1 id="schedule-title">Time blocks</h1>
+              <p class="heading-copy">Estimate, schedule, and leave a little breathing room between things.</p>
+            </div>
+          </div>
+          <section class="panel block-entry-panel" aria-labelledby="block-form-title">
+            <div class="panel-heading">
+              <div><p class="eyebrow">PLAN YOUR DAY</p><h2 id="block-form-title">Add a time block</h2></div>
+            </div>
+            <form class="block-form" id="block-form">
+              <label>What will you work on?<input name="title" type="text" maxlength="120" placeholder="e.g. Draft project outline" required></label>
+              <label>Start time<input name="time" type="time" required></label>
+              <label>Duration
+                <select name="duration">
+                  <option value="15">15 minutes</option><option value="30">30 minutes</option>
+                  <option value="45">45 minutes</option><option value="60" selected>1 hour</option>
+                  <option value="90">1.5 hours</option><option value="120">2 hours</option>
+                </select>
+              </label>
+              <button class="button button-dark" type="submit"><span aria-hidden="true">＋</span> Add to day</button>
+            </form>
+          </section>
+          <section class="panel full-schedule-panel" aria-labelledby="full-schedule-title">
+            <div class="panel-heading"><div><p class="eyebrow">TODAY, ONE BLOCK AT A TIME</p><h2 id="full-schedule-title">Your schedule</h2></div></div>
+            <div id="full-schedule-list" class="full-schedule-list"></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-methods" aria-labelledby="methods-title">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">A TOOLKIT, NOT A RULEBOOK</p>
+              <h1 id="methods-title">Six ways to find your flow</h1>
+              <p class="heading-copy">Try one, mix a few, or make them your own. The best system is the one that helps you.</p>
+            </div>
+          </div>
+          <div class="methods-grid">
+            <article class="method-card method-pomodoro">
+              <div class="method-card-top"><span class="method-icon" aria-hidden="true">◷</span><span class="method-tag">FOCUS & REST</span></div>
+              <h2>Pomodoro Technique</h2>
+              <p class="method-description">The Pomodoro Technique alternates short, focused work sessions with planned breaks. Working on one task at a time can help you stay focused, track your effort, and avoid burnout.</p>
+              <p class="method-fit"><strong>A good fit if</strong> distractions, multitasking, or missed breaks make it hard to finish focused work.</p>
+              <ol>
+                <li>Choose a specific task and start a 25-minute focus session.</li>
+                <li>Work only on that task until the timer ends.</li>
+                <li>Take a 5-minute break before the next session.</li>
+                <li>After four focus sessions, take a 25–30-minute break.</li>
+                <li>Repeat as needed, adjusting the rhythm to suit you.</li>
+              </ol>
+              <p>Regular breaks support sustained attention and make it easier to notice how you spend focused time.</p>
+              <div class="method-actions"><button class="text-button" type="button" data-go="dashboard">Try the focus timer <span aria-hidden="true">→</span></button></div>
+            </article>
+            <article class="method-card method-frog">
+              <div class="method-card-top"><span class="method-icon" aria-hidden="true">✳</span><span class="method-tag">PRIORITIZE</span></div>
+              <h2>Eat the Frog</h2>
+              <p class="method-description">Popularized by Brian Tracy, Eat the Frog means tackling your most important or most difficult task early, before smaller tasks take over your attention.</p>
+              <p class="method-fit"><strong>A good fit if</strong> prioritizing or getting started on important work is your biggest challenge.</p>
+              <ol>
+                <li>Review your tasks and choose the one that matters most.</li>
+                <li>Make its first step small and specific.</li>
+                <li>Start early, when you have energy, and avoid distractions.</li>
+                <li>Delegate or reschedule lower-priority work when needed.</li>
+              </ol>
+              <p>Finishing an important task early can create a sense of accomplishment and momentum.</p>
+              <div class="method-actions">
+                <a class="text-button" href="https://todoist.com/productivity-methods/eat-the-frog" target="_blank" rel="noopener noreferrer">Read about Eat the Frog <span aria-hidden="true">↗</span></a>
+                <button class="text-button" type="button" data-go="tasks">Choose your frog <span aria-hidden="true">→</span></button>
+              </div>
+            </article>
+            <article class="method-card method-blocks">
+              <div class="method-card-top"><span class="method-icon" aria-hidden="true">▦</span><span class="method-tag">MAKE A PLAN</span></div>
+              <h2>Time blocking</h2>
+              <p class="method-description">Time blocking means assigning tasks a start time and a dedicated place in your day. Estimate how long work will take, leave room for breaks, and adjust as you learn.</p>
+              <p class="method-fit"><strong>A good fit if</strong> you need more structure or find it easy to lose time switching between projects.</p>
+              <ol>
+                <li>Divide your day into manageable blocks of time.</li>
+                <li>Estimate each task and assign it a block.</li>
+                <li>Schedule breaks between tasks.</li>
+                <li>Work through the plan, one block at a time.</li>
+                <li>Adjust future blocks when tasks take more or less time.</li>
+              </ol>
+              <div class="method-actions"><button class="text-button" type="button" data-go="schedule">Plan your blocks <span aria-hidden="true">→</span></button></div>
+            </article>
+            <article class="method-card method-kanban">
+              <div class="method-card-top"><span class="method-icon" aria-hidden="true">▤</span><span class="method-tag">SEE YOUR PROGRESS</span></div>
+              <h2>Kanban</h2>
+              <p class="method-description">Kanban is a visual way to manage work: place tasks in columns and move them forward as their status changes. Small, visible steps make progress easier to understand.</p>
+              <p class="method-fit"><strong>A good fit if</strong> you like visual planning or need to see what’s waiting, underway, and finished.</p>
+              <ol>
+                <li><strong>Backlog:</strong> Capture, define, and prioritize ideas.</li>
+                <li><strong>To do:</strong> List tasks you plan to work on.</li>
+                <li><strong>In progress:</strong> Track work currently underway.</li>
+                <li><strong>Done:</strong> Keep completed tasks visible.</li>
+              </ol>
+              <p>A shared board can also improve transparency when working with others.</p>
+              <div class="method-actions"><button class="text-button" type="button" data-go="tasks">Open your task board <span aria-hidden="true">→</span></button></div>
+            </article>
+            <article class="method-card method-gtd">
+              <div class="method-card-top"><span class="method-icon" aria-hidden="true">⌁</span><span class="method-tag">CLEAR YOUR HEAD</span></div>
+              <h2>Getting Things Done (GTD)</h2>
+              <p class="method-description">Getting Things Done (GTD), developed by David Allen, helps clear mental clutter by capturing everything you need to do, deciding what it means, and organizing the next actions.</p>
+              <p class="method-fit"><strong>A good fit if</strong> you feel overwhelmed by lots of open tasks, ideas, and obligations.</p>
+              <ol>
+                <li><strong>Capture:</strong> Write down tasks, ideas, and obligations.</li>
+                <li><strong>Clarify:</strong> Decide what is actionable and what can wait or be discarded.</li>
+                <li><strong>Organize:</strong> Sort actions into useful categories.</li>
+                <li><strong>Reflect:</strong> Review priorities, next steps, and deadlines.</li>
+                <li><strong>Engage:</strong> Choose an action and get started.</li>
+              </ol>
+              <div class="method-actions">
+                <a class="text-button" href="https://gettingthingsdone.com/getting-things-done-the-art-of-stress-free-productivity/" target="_blank" rel="noopener noreferrer">Explore the GTD book <span aria-hidden="true">↗</span></a>
+                <button class="text-button" type="button" data-go="tasks">Capture a task <span aria-hidden="true">→</span></button>
+              </div>
+            </article>
+            <article class="method-card method-rpm">
+              <div class="method-card-top"><span class="method-icon" aria-hidden="true">◎</span><span class="method-tag">TURN GOALS INTO ACTION</span></div>
+              <h2>Rapid Planning Method</h2>
+              <p class="method-description">The Rapid Planning Method (RPM) turns a meaningful goal into action by defining the result you want, why it matters, and the steps that can get you there.</p>
+              <p class="method-fit"><strong>A good fit if</strong> you want to connect your day-to-day actions to a bigger personal or work goal.</p>
+              <ol>
+                <li><strong>Result:</strong> Define the specific outcome you want.</li>
+                <li><strong>Purpose:</strong> Identify why that result matters.</li>
+                <li><strong>Massive Action Plan:</strong> List the concrete steps that can move you forward.</li>
+              </ol>
+              <p>Make results measurable and time-bound, then turn the plan into tasks you can schedule.</p>
+              <div class="method-actions">
+                <a class="text-button" href="https://www.tonyrobbins.com/pdfs/Workbook-Time-of-your-Life.pdf" target="_blank" rel="noopener noreferrer">Explore the RPM workbook <span aria-hidden="true">↗</span></a>
+                <button class="text-button" type="button" data-go="tasks">Plan your next action <span aria-hidden="true">→</span></button>
+              </div>
+            </article>
+          </div>
+          <p class="methods-footnote">These strategies are starting points, not productivity tests. Adapt them to your energy, responsibilities, and day.</p>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+      <form id="settings-form" method="dialog">
+        <div class="panel-heading">
+          <div><p class="eyebrow">MAKE IT YOURS</p><h2 id="settings-title">Timer settings</h2></div>
+          <button class="icon-button" type="button" id="close-settings" aria-label="Close settings">×</button>
+        </div>
+        <p class="settings-copy">Set the rhythm that helps you focus and recharge.</p>
+        <label>Focus session <span class="input-suffix"><input name="focusMinutes" type="number" min="1" max="180" required> min</span></label>
+        <label>Short break <span class="input-suffix"><input name="shortBreakMinutes" type="number" min="1" max="60" required> min</span></label>
+        <label>Long break <span class="input-suffix"><input name="longBreakMinutes" type="number" min="1" max="120" required> min</span></label>
+        <label>Focus sessions before long break <input class="sessions-input" name="sessionsUntilLongBreak" type="number" min="1" max="12" required></label>
+        <div class="dialog-actions">
+          <button class="button button-light" type="button" id="cancel-settings">Cancel</button>
+          <button class="button button-dark" type="submit">Save settings</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
